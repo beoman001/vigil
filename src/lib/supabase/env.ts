@@ -19,8 +19,13 @@ export function isSupabaseConfigured(): boolean {
 }
 
 export function isSupabaseAdminConfigured(): boolean {
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ?? '';
   return Boolean(
-    isSupabaseConfigured() && process.env.SUPABASE_SERVICE_ROLE_KEY
+    isSupabaseConfigured() &&
+      serviceKey.length > 20 &&
+      !serviceKey.startsWith('http://') &&
+      !serviceKey.startsWith('https://') &&
+      !serviceKey.startsWith('your-')
   );
 }
 
