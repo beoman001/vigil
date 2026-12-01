@@ -81,6 +81,20 @@ npm run start
 2. Set all environment variables from `.env.example` in Vercel Project Settings.
 3. Configure a Vercel Cron Job calling `POST /api/cron/retention` daily with header `Authorization: Bearer <CRON_SECRET>` to enforce the 90-day telemetry retention policy.
 
+### Firebase App Hosting Deployment (Next.js SSR + API Routes)
+`apphosting.yaml` is included in the repository root for **Firebase App Hosting**:
+1. Push this repository to GitHub.
+2. In the [Firebase Console](https://console.firebase.google.com/) → **Build → App Hosting**, click **Get started** and connect your GitHub repository (`main` branch).
+3. Store your secrets (`NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `RATE_LIMIT_PEPPER`) in Firebase Secret Manager via Firebase Console or CLI:
+   ```bash
+   npx firebase-tools login
+   npx firebase-tools apphosting:secrets:set SUPABASE_SERVICE_ROLE_KEY
+   npx firebase-tools apphosting:secrets:set NEXT_PUBLIC_SUPABASE_ANON_KEY
+   npx firebase-tools apphosting:secrets:set CRON_SECRET
+   npx firebase-tools apphosting:secrets:set RATE_LIMIT_PEPPER
+   ```
+4. Firebase App Hosting automatically builds and deploys the Next.js 14 App Router SSR pages and API Route Handlers.
+
 ---
 
 ## Credits

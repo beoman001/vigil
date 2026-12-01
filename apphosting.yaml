@@ -1,0 +1,35 @@
+# Firebase App Hosting configuration for VIGIL (Next.js 14 App Router + API Routes)
+runConfig:
+  minInstances: 0
+  maxInstances: 4
+  concurrency: 80
+  cpu: 1
+  memoryMiB: 512
+
+env:
+  - variable: NEXT_PUBLIC_SUPABASE_URL
+    value: https://fzvswvkckihwopmgwhgx.supabase.co
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_SUPABASE_ANON_KEY
+    secret: NEXT_PUBLIC_SUPABASE_ANON_KEY
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: SUPABASE_SERVICE_ROLE_KEY
+    secret: SUPABASE_SERVICE_ROLE_KEY
+    availability:
+      - RUNTIME
+  - variable: CRON_SECRET
+    secret: CRON_SECRET
+    availability:
+      - RUNTIME
+  - variable: RATE_LIMIT_PEPPER
+    secret: RATE_LIMIT_PEPPER
+    availability:
+      - RUNTIME
+  - variable: DRIVER_AUTH_EMAIL_DOMAIN
+    value: driver.vigil.local
+    availability:
+      - RUNTIME
