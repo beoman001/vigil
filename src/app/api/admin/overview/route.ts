@@ -15,12 +15,16 @@ export async function GET() {
   ).toISOString();
   const sevenDaysAgoIso = new Date(now.getTime() - 7 * 24 * 3600 * 1000).toISOString();
   const monthKey = getMonthKey(now);
+  const prevMonthKey = getMonthKey(
+    new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1))
+  );
 
   const [
     { data: drivers },
     { data: trips },
     { data: events },
-    { data: scores },
+    { data: currentScores },
+    { data: prevScores },
     { data: shifts },
     { data: recentTelemetry },
   ] = await Promise.all([
@@ -50,6 +54,11 @@ export async function GET() {
       .eq('company_id', companyId)
       .eq('month_key', monthKey),
     admin
+      .from('monthly_scores')
+      .select('*')
+      .eq('company_id', companyId)
+      .eq('month_key', prevMonthKey),
+    admin
       .from('driver_shifts')
       .select('*')
       .eq('company_id', companyId)
@@ -66,7 +75,9 @@ export async function GET() {
   const driverList = drivers ?? [];
   const tripList = trips ?? [];
   const eventList = events ?? [];
-  const scoreMap = new Map((scores ?? []).map((s) => [s.driver_id, s]));
+  const hasEligibleCurrent = (currentScores ?? []).some((s) => s.eligible);
+  const effectiveScores = hasEligibleCurrent ? currentScores : (prevScores ?? currentScores);
+  const scoreMap = new Map((effectiveScores ?? []).map((s) => [s.driver_id, s]));
 
   // Latest telemetry per driver + route polylines per active trip
   const latestTelemetryByDriver = new Map<string, (typeof recentTelemetry extends (infer T)[] | null ? T : never)>();

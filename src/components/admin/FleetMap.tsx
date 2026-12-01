@@ -37,7 +37,7 @@ export default function FleetMap({ drivers }: { drivers: MapDriverMarker[] }) {
       : [37.7749, -122.4194];
 
   return (
-    <div className="relative h-[380px] w-full overflow-hidden rounded-xl border border-white/10">
+    <div className="vigil-dark-map relative h-[380px] w-full overflow-hidden rounded-xl border border-white/10">
       <MapContainer
         center={center}
         zoom={11}
@@ -45,8 +45,8 @@ export default function FleetMap({ drivers }: { drivers: MapDriverMarker[] }) {
         className="h-full w-full"
       >
         <TileLayer
-          attribution='&copy; OpenStreetMap &copy; CARTO'
-          url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+          attribution='&copy; OpenStreetMap contributors'
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
         {located.map((drv) => {

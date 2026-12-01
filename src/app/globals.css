@@ -47,6 +47,10 @@ body {
   font-family: var(--font-inter), system-ui, sans-serif !important;
 }
 
+.vigil-dark-map .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(75%);
+}
+
 .leaflet-popup-content-wrapper,
 .leaflet-popup-tip {
   background: #0d1422 !important;

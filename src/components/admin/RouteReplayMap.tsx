@@ -31,7 +31,7 @@ export default function RouteReplayMap({ points }: { points: ReplayPoint[] }) {
 
   return (
     <div className="space-y-3">
-      <div className="h-72 w-full overflow-hidden rounded-xl border border-white/10">
+      <div className="vigil-dark-map h-72 w-full overflow-hidden rounded-xl border border-white/10">
         <MapContainer
           center={[current.lat, current.lng]}
           zoom={13}
@@ -39,8 +39,8 @@ export default function RouteReplayMap({ points }: { points: ReplayPoint[] }) {
           className="h-full w-full"
         >
           <TileLayer
-            attribution='&copy; OpenStreetMap &copy; CARTO'
-            url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+            attribution='&copy; OpenStreetMap contributors'
+            url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
           <Polyline
             positions={poly}

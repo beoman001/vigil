@@ -174,8 +174,14 @@ async function main() {
       console.log(`Created Demo Driver ${driverCode} (${spec.name}) — one-time temp password generated`);
     }
 
+    const { count: existingTripCount } = await admin
+      .from('trips')
+      .select('id', { count: 'exact', head: true })
+      .eq('driver_id', driverUuid!);
+
     const tripDays = spec.profile === 'insufficient' ? 4 : 24;
-    for (let day = tripDays; day >= 1; day--) {
+    if ((existingTripCount ?? 0) === 0) {
+      for (let day = tripDays - 1; day >= 0; day--) {
       const startedMs = now - day * 24 * 3600 * 1000 + i * 1800 * 1000;
       const durationSec = spec.profile === 'insufficient' ? 1800 : 3600 + ((day + i) % 3) * 900;
       const endedMs = startedMs + durationSec * 1000;
@@ -278,17 +284,21 @@ async function main() {
         }
       }
 
-      await admin.from('driver_shifts').insert({
-        company_id: company.id,
-        driver_id: driverUuid,
-        started_at: new Date(startedMs).toISOString(),
-        ended_at: new Date(endedMs).toISOString(),
-        driving_seconds: durationSec,
-        rest_hours_since_prev: spec.profile === 'review' ? 6.5 : 10.5,
-      });
+        await admin.from('driver_shifts').insert({
+          company_id: company.id,
+          driver_id: driverUuid,
+          started_at: new Date(startedMs).toISOString(),
+          ended_at: new Date(endedMs).toISOString(),
+          driving_seconds: durationSec,
+          rest_hours_since_prev: spec.profile === 'review' ? 6.5 : 10.5,
+        });
+      }
     }
 
-    await recomputeDriverMonthlyScore(admin, company.id, driverUuid!, getMonthKey(new Date()));
+    const currDate = new Date();
+    const prevMonthDate = new Date(Date.UTC(currDate.getUTCFullYear(), currDate.getUTCMonth() - 1, 1));
+    await recomputeDriverMonthlyScore(admin, company.id, driverUuid!, getMonthKey(prevMonthDate));
+    await recomputeDriverMonthlyScore(admin, company.id, driverUuid!, getMonthKey(currDate));
   }
 
   console.log('Demo seed completed cleanly.');
