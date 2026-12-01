@@ -18,6 +18,11 @@ import {
 import { CalibrationSession, type CalibrationStatus } from './calibration';
 import { DriverMetricsTracker, type TrackedCVMetrics } from './metrics-tracker';
 import { AlertnessEngine } from './alertness';
+import {
+  EyewearAnalyzer,
+  probeEyeRegionOptics,
+  type EyewearAnalysis,
+} from './eyewear-analyzer';
 import type { DriverAlertState } from '@/types/domain';
 
 export type CameraStatus =
@@ -37,9 +42,24 @@ export interface CVSnapshot {
   faceDetected: boolean;
   calibration: CalibrationStatus;
   metrics: TrackedCVMetrics;
+  eyewear: EyewearAnalysis;
   alertness: number;
   state: DriverAlertState;
 }
+
+const INITIAL_EYEWEAR: EyewearAnalysis = {
+  status: 'none',
+  signalMode: 'full_ocular',
+  signalConfidencePct: 98,
+  eyeToFaceLuminanceRatio: 1,
+  activeSignals: {
+    eyes: true,
+    mouthMAR: true,
+    headPose3D: true,
+    gaze: true,
+  },
+  advisory: null,
+};
 
 const DEFAULT_MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
@@ -145,6 +165,8 @@ export function useFaceLandmarker(options: {
   const calibrationRef = useRef(new CalibrationSession());
   const trackerRef = useRef(new DriverMetricsTracker());
   const alertnessRef = useRef(new AlertnessEngine());
+  const eyewearRef = useRef(new EyewearAnalyzer());
+  const scratchCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const showMeshRef = useRef(options.showMesh);
   showMeshRef.current = options.showMesh;
@@ -167,6 +189,7 @@ export function useFaceLandmarker(options: {
     faceDetected: false,
     calibration: calibrationRef.current.getStatus(),
     metrics: INITIAL_METRICS,
+    eyewear: INITIAL_EYEWEAR,
     alertness: 100,
     state: 'ALERT',
   });
@@ -434,14 +457,28 @@ export function useFaceLandmarker(options: {
         drawMeshOverlay(overlayRef.current, video, landmarks, showMeshRef.current);
       }
 
-      const { avgEAR } = faceDetected
+      const { leftEAR, rightEAR, avgEAR } = faceDetected
         ? computeBothEAR(landmarks)
-        : { avgEAR: 0 };
+        : { leftEAR: 0, rightEAR: 0, avgEAR: 0 };
       const mar = faceDetected ? computeMAR(landmarks) : 0;
       const pose =
         faceDetected && matrix
           ? extractHeadPoseDegrees(matrix)
           : { pitch: 0, yaw: 0, roll: 0 };
+
+      if (!scratchCanvasRef.current && typeof document !== 'undefined') {
+        scratchCanvasRef.current = document.createElement('canvas');
+      }
+      const optics =
+        faceDetected && scratchCanvasRef.current
+          ? probeEyeRegionOptics(video, landmarks, scratchCanvasRef.current)
+          : null;
+      const eyewear = eyewearRef.current.update({
+        faceDetected,
+        optics,
+        leftEAR,
+        rightEAR,
+      });
 
       const calStatus = calibrationRef.current.addSample(nowMs, {
         faceDetected,
@@ -480,6 +517,7 @@ export function useFaceLandmarker(options: {
         sleepingEyeOverride: metrics.sleepingEyeOverride,
         noFaceDistracted: metrics.noFaceDistracted,
         noFaceDrowsy: metrics.noFaceDrowsy,
+        eyewearStatus: eyewear.status,
       });
 
       if (nowMs - lastUiUpdateMs >= 150) {
@@ -490,6 +528,7 @@ export function useFaceLandmarker(options: {
           faceDetected,
           calibration: calStatus,
           metrics,
+          eyewear,
           alertness: alertStep.alertness,
           state: alertStep.state,
         }));

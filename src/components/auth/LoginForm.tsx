@@ -187,6 +187,15 @@ export function LoginForm({ initialTab }: LoginFormProps) {
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
               {tab === 'driver' ? 'Sign In as Driver' : 'Sign In to Fleet Command'}
             </button>
+
+            <div className="flex justify-end">
+              <Link
+                href="/forgot-password"
+                className="text-xs text-slate-400 transition hover:text-vigil-cyan"
+              >
+                Forgot password?
+              </Link>
+            </div>
           </form>
 
           <div className="mt-6 border-t border-white/10 pt-4 text-center text-xs text-slate-400">

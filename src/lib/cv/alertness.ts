@@ -1,4 +1,5 @@
 import type { DriverAlertState } from '@/types/domain';
+import type { EyewearStatus } from './eyewear-analyzer';
 
 export interface AlertnessInput {
   perclos: number;
@@ -10,6 +11,7 @@ export interface AlertnessInput {
   noFaceDistracted?: boolean;
   noFaceDrowsy?: boolean;
   debugForceDrowsy?: boolean;
+  eyewearStatus?: EyewearStatus;
 }
 
 export interface AlertnessCalculation {
@@ -39,12 +41,16 @@ export function computeAlertnessRisk(input: AlertnessInput): AlertnessCalculatio
   const nNod = clamp01(input.nodCountLast2min / 4);
   const nDistract = clamp01(input.fractionLast30sLookingAwayOrNoFace / 0.4);
 
-  const risk =
-    0.4 * nPerclos +
-    0.2 * nClosure +
-    0.15 * nYawn +
-    0.15 * nNod +
-    0.1 * nDistract;
+  const isSunglasses = input.eyewearStatus === 'sunglasses_detected';
+  const risk = isSunglasses
+    ? // Multi-signal fallback when cooling glass / tinted eyewear occludes the eyes:
+      // prioritize unobstructed 3D head nods, mouth yawns (MAR), and gaze distraction.
+      0.38 * nNod + 0.32 * nYawn + 0.2 * nDistract + 0.1 * nClosure
+    : 0.4 * nPerclos +
+      0.2 * nClosure +
+      0.15 * nYawn +
+      0.15 * nNod +
+      0.1 * nDistract;
 
   const alertnessRaw = clamp100(100 * (1 - risk));
 
@@ -150,8 +156,16 @@ export class AlertnessEngine {
     const calc = computeAlertnessRisk(input);
     let smoothed = applyAlertnessEMA(calc.alertnessRaw, this.alertness);
 
-    // Hard overrides take immediate priority over normal scoring & persistence delay
-    if (input.sleepingEyeOverride) {
+    // Hard overrides take immediate priority over normal scoring & persistence delay.
+    // When cooling glasses/sunglasses occlude the eye ROI, require corroborating head-nod/yawn
+    // or sustained low alertness before letting eye-closure alone trigger SLEEPING.
+    const corroboratedEyeSleep =
+      input.eyewearStatus !== 'sunglasses_detected' ||
+      input.nodCountLast2min >= 1 ||
+      input.yawnCountLast5min >= 2 ||
+      this.alertness < 45;
+
+    if (input.sleepingEyeOverride && corroboratedEyeSleep) {
       this.alertness = Math.min(smoothed, 15);
       this.state = 'SLEEPING';
       this.pendingState = null;

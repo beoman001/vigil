@@ -28,7 +28,8 @@ export type EventType =
   | 'harsh_brake'
   | 'long_shift'
   | 'lockout_created'
-  | 'lockout_override';
+  | 'lockout_override'
+  | 'password_reset_request';
 
 export interface Company {
   id: string;

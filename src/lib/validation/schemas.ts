@@ -37,6 +37,22 @@ export const changePasswordSchema = z.object({
     .regex(/[0-9]/, 'Password must include a digit'),
 });
 
+export const forgotPasswordSchema = z.discriminatedUnion('mode', [
+  z.object({
+    mode: z.literal('admin'),
+    email: z.string().trim().email('Valid email required').toLowerCase(),
+  }),
+  z.object({
+    mode: z.literal('driver'),
+    driverId: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^VGL-\d{4,}$/, 'Driver ID must match format VGL-0001'),
+    note: z.string().trim().max(240).optional(),
+  }),
+]);
+
 export const createDriverSchema = z.object({
   fullName: z.string().trim().min(2, 'Driver name must be at least 2 characters').max(120),
 });

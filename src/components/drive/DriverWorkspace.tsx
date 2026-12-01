@@ -812,6 +812,17 @@ export function DriverWorkspace({
           </GlassPanel>
         )}
 
+        {/* Cooling Glass / Multi-Signal Monitoring Advisory */}
+        {snapshot.eyewear.advisory && (
+          <div
+            role="status"
+            className="flex items-center gap-3 rounded-xl border border-vigil-cyan/40 bg-vigil-cyan/10 px-4 py-2.5 text-xs font-medium text-cyan-100"
+          >
+            <Eye className="h-4 w-4 shrink-0 text-vigil-cyan" />
+            <span>{snapshot.eyewear.advisory}</span>
+          </div>
+        )}
+
         {/* Active Escalation Alert Banner */}
         {escalation.bannerText && (
           <div
@@ -1007,6 +1018,28 @@ export function DriverWorkspace({
                 <span>Yawns (5m) / Nods (2m)</span>
                 <span className="font-mono text-slate-200">
                   {snapshot.metrics.yawnCountLast5min} / {snapshot.metrics.nodCountLast2min}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-slate-400">
+                <span>Eyewear / Signal</span>
+                <span
+                  className={`font-mono text-[11px] ${
+                    snapshot.eyewear.status === 'sunglasses_detected'
+                      ? 'text-vigil-distracted'
+                      : 'text-vigil-alert'
+                  }`}
+                >
+                  {snapshot.eyewear.status === 'sunglasses_detected'
+                    ? `COOLING GLASS (${snapshot.eyewear.signalConfidencePct}%)`
+                    : snapshot.eyewear.status === 'clear_glasses'
+                      ? `CLEAR GLASSES (${snapshot.eyewear.signalConfidencePct}%)`
+                      : `FULL OCULAR (${snapshot.eyewear.signalConfidencePct}%)`}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-slate-400">
+                <span>Active Channels</span>
+                <span className="font-mono text-[11px] text-slate-300">
+                  {snapshot.eyewear.activeSignals.eyes ? 'EYE+' : ''}MAR+POSE+GAZE
                 </span>
               </div>
 
