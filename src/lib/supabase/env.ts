@@ -18,6 +18,12 @@ export function isSupabaseConfigured(): boolean {
   );
 }
 
+export function isSupabaseAdminConfigured(): boolean {
+  return Boolean(
+    isSupabaseConfigured() && process.env.SUPABASE_SERVICE_ROLE_KEY
+  );
+}
+
 export function getSupabaseServiceRoleKey(): string {
   if (typeof window !== 'undefined') {
     throw new Error('SECURITY VIOLATION: Service role key must never be accessed in browser code.');

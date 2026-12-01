@@ -39,14 +39,14 @@ export function LoginForm({ initialTab }: LoginFormProps) {
         body: JSON.stringify(payload),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setError(data.error || 'Authentication failed');
+        setError(data?.error || `Authentication failed (HTTP ${res.status})`);
         setLoading(false);
         return;
       }
 
-      router.push(data.redirectTo || (tab === 'driver' ? '/drive' : '/admin'));
+      router.push(data?.redirectTo || (tab === 'driver' ? '/drive' : '/admin'));
       router.refresh();
     } catch {
       setError('Network error while signing in. Please try again.');

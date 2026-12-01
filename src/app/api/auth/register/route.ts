@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { isSupabaseAdminConfigured } from '@/lib/supabase/env';
 import { registerCompanySchema } from '@/lib/validation/schemas';
 import {
   getClientIp,
@@ -12,6 +13,16 @@ import {
 export async function POST(request: Request) {
   if (!verifySameOrigin(request)) {
     return NextResponse.json({ error: 'Invalid request origin' }, { status: 403 });
+  }
+
+  if (!isSupabaseAdminConfigured()) {
+    return NextResponse.json(
+      {
+        error:
+          'Backend database is not configured yet. Copy .env.example to .env.local with your Supabase URL, anon key, and service role key, then restart the server.',
+      },
+      { status: 503 }
+    );
   }
 
   let body: unknown;

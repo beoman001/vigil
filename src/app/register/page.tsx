@@ -32,14 +32,14 @@ export default function RegisterPage() {
           password,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setError(data.error || 'Registration failed');
+        setError(data?.error || `Registration failed (HTTP ${res.status})`);
         setLoading(false);
         return;
       }
 
-      router.push(data.redirectTo || '/admin');
+      router.push(data?.redirectTo || '/admin');
       router.refresh();
     } catch {
       setError('Network error while registering. Please try again.');
