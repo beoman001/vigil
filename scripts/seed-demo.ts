@@ -9,10 +9,30 @@
  * - Flags the seeded company with is_demo = true so demo data never mixes with real fleets.
  */
 
+import fs from 'node:fs';
+import path from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import { generateTemporaryPassword, driverIdToAuthEmail } from '../src/lib/auth/security';
 import { calculateTripPoints } from '../src/lib/scoring/points';
 import { recomputeDriverMonthlyScore, getMonthKey } from '../src/lib/scoring/recompute-driver-month';
+
+// Load .env.local if present when run via tsx CLI
+const envLocalPath = path.resolve(process.cwd(), '.env.local');
+if (fs.existsSync(envLocalPath)) {
+  const lines = fs.readFileSync(envLocalPath, 'utf8').split(/\r?\n/);
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eqIdx = trimmed.indexOf('=');
+    if (eqIdx > 0) {
+      const key = trimmed.slice(0, eqIdx).trim();
+      const val = trimmed.slice(eqIdx + 1).trim();
+      if (!process.env[key]) {
+        process.env[key] = val;
+      }
+    }
+  }
+}
 
 if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DEMO_SEED !== 'true') {
   console.error('REFUSED: Demo seed script must not run against production.');
