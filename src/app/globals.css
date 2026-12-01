@@ -1,0 +1,84 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --vigil-bg: #070b14;
+  --vigil-surface: #0d1422;
+  --vigil-glass: rgba(255, 255, 255, 0.04);
+  --vigil-border: rgba(255, 255, 255, 0.1);
+  --vigil-cyan: #22d3ee;
+  --vigil-alert: #34d399;
+  --vigil-distracted: #fbbf24;
+  --vigil-drowsy: #fb923c;
+  --vigil-sleeping: #f43f5e;
+}
+
+html,
+body {
+  background-color: #070b14;
+  color: #f8fafc;
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Custom sleek dark scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #070b14;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(34, 211, 238, 0.45);
+}
+
+/* Leaflet dark theme adjustments */
+.leaflet-container {
+  background: #070b14 !important;
+  font-family: var(--font-inter), system-ui, sans-serif !important;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: #0d1422 !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6) !important;
+}
+
+.leaflet-popup-close-button {
+  color: #94a3b8 !important;
+}
+
+@keyframes vigilFlash {
+  0%,
+  100% {
+    opacity: 0.12;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.animate-vigil-flash {
+  animation: vigilFlash 0.7s ease-in-out infinite;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
