@@ -234,27 +234,37 @@ create table if not exists public.login_attempts (
 -- 7. ATOMIC DATABASE FUNCTIONS (SECURITY DEFINER)
 -- ----------------------------------------------------------------------------
 
--- Helper: get current authenticated user's company_id
-create or replace function public.current_user_company_id()
+create schema if not exists app_private;
+revoke all on schema app_private from public;
+grant usage on schema app_private to authenticated, service_role;
+
+-- Helper: get current authenticated user's company_id (kept out of public API)
+create or replace function app_private.current_user_company_id()
 returns uuid
 language sql
 stable
 security definer
 set search_path = public
 as $$
-  select company_id from public.profiles where id = auth.uid();
+  select company_id from public.profiles where id = (select auth.uid());
 $$;
 
--- Helper: get current authenticated user's role
-create or replace function public.current_user_role()
+-- Helper: get current authenticated user's role (kept out of public API)
+create or replace function app_private.current_user_role()
 returns text
 language sql
 stable
 security definer
 set search_path = public
 as $$
-  select role from public.profiles where id = auth.uid();
+  select role from public.profiles where id = (select auth.uid());
 $$;
+
+revoke all on function app_private.current_user_company_id() from public;
+grant execute on function app_private.current_user_company_id() to authenticated, service_role;
+
+revoke all on function app_private.current_user_role() from public;
+grant execute on function app_private.current_user_role() to authenticated, service_role;
 
 -- Atomic Driver ID generator (thread/concurrency safe)
 create or replace function public.next_driver_id(p_company_id uuid)
@@ -375,15 +385,18 @@ begin
 end;
 $$;
 
--- Restrict RPC execution from public anon role
-revoke all on function public.next_driver_id(uuid) from public;
+-- Restrict RPC execution from public, anon, and authenticated roles
+revoke all on function public.next_driver_id(uuid) from public, anon, authenticated;
 grant execute on function public.next_driver_id(uuid) to service_role;
 
-revoke all on function public.record_sleep_incident(uuid, uuid, text, integer, text) from public;
+revoke all on function public.record_sleep_incident(uuid, uuid, text, integer, text) from public, anon, authenticated;
 grant execute on function public.record_sleep_incident(uuid, uuid, text, integer, text) to service_role;
 
-revoke all on function public.cleanup_expired_telemetry() from public;
+revoke all on function public.cleanup_expired_telemetry() from public, anon, authenticated;
 grant execute on function public.cleanup_expired_telemetry() to service_role;
+
+revoke all on table public.login_attempts from public, anon, authenticated;
+revoke all on table public.company_driver_counters from public, anon, authenticated;
 
 -- ----------------------------------------------------------------------------
 -- 8. ROW LEVEL SECURITY (RLS)
@@ -403,78 +416,90 @@ alter table public.login_attempts enable row level security;
 
 -- companies: members can only read their own company
 create policy "companies_select_own" on public.companies
-  for select using (id = public.current_user_company_id());
+  for select to authenticated
+  using (id = app_private.current_user_company_id());
 
 -- company_settings: members can read their own company settings
 create policy "company_settings_select_own" on public.company_settings
-  for select using (company_id = public.current_user_company_id());
+  for select to authenticated
+  using (company_id = app_private.current_user_company_id());
 
 -- profiles: users read self; admins read all in own company. No direct client writes.
 create policy "profiles_select_self_or_company_admin" on public.profiles
-  for select using (
-    id = auth.uid()
-    or (public.current_user_role() = 'admin' and company_id = public.current_user_company_id())
+  for select to authenticated
+  using (
+    id = (select auth.uid())
+    or (app_private.current_user_role() = 'admin' and company_id = app_private.current_user_company_id())
   );
 
 -- trips: drivers read/insert own; admins read all in own company
 create policy "trips_select_own_or_company_admin" on public.trips
-  for select using (
-    driver_id = auth.uid()
-    or (public.current_user_role() = 'admin' and company_id = public.current_user_company_id())
+  for select to authenticated
+  using (
+    driver_id = (select auth.uid())
+    or (app_private.current_user_role() = 'admin' and company_id = app_private.current_user_company_id())
   );
 
 create policy "trips_insert_own" on public.trips
-  for insert with check (
-    driver_id = auth.uid()
-    and company_id = public.current_user_company_id()
+  for insert to authenticated
+  with check (
+    driver_id = (select auth.uid())
+    and company_id = app_private.current_user_company_id()
   );
 
 -- telemetry: drivers read/insert own; admins read all in own company
 create policy "telemetry_select_own_or_company_admin" on public.telemetry
-  for select using (
-    driver_id = auth.uid()
-    or (public.current_user_role() = 'admin' and company_id = public.current_user_company_id())
+  for select to authenticated
+  using (
+    driver_id = (select auth.uid())
+    or (app_private.current_user_role() = 'admin' and company_id = app_private.current_user_company_id())
   );
 
 create policy "telemetry_insert_own" on public.telemetry
-  for insert with check (
-    driver_id = auth.uid()
-    and company_id = public.current_user_company_id()
+  for insert to authenticated
+  with check (
+    driver_id = (select auth.uid())
+    and company_id = app_private.current_user_company_id()
   );
 
 -- events: drivers read own; admins read all in own company
 create policy "events_select_own_or_company_admin" on public.events
-  for select using (
-    driver_id = auth.uid()
-    or (public.current_user_role() = 'admin' and company_id = public.current_user_company_id())
+  for select to authenticated
+  using (
+    driver_id = (select auth.uid())
+    or (app_private.current_user_role() = 'admin' and company_id = app_private.current_user_company_id())
   );
 
 -- lockout_history: drivers read own; admins read all in own company
 create policy "lockout_history_select_own_or_company_admin" on public.lockout_history
-  for select using (
-    driver_id = auth.uid()
-    or (public.current_user_role() = 'admin' and company_id = public.current_user_company_id())
+  for select to authenticated
+  using (
+    driver_id = (select auth.uid())
+    or (app_private.current_user_role() = 'admin' and company_id = app_private.current_user_company_id())
   );
 
 -- driver_shifts: drivers read own; admins read all in own company
 create policy "driver_shifts_select_own_or_company_admin" on public.driver_shifts
-  for select using (
-    driver_id = auth.uid()
-    or (public.current_user_role() = 'admin' and company_id = public.current_user_company_id())
+  for select to authenticated
+  using (
+    driver_id = (select auth.uid())
+    or (app_private.current_user_role() = 'admin' and company_id = app_private.current_user_company_id())
   );
 
 -- monthly_scores: drivers read own; admins read all in own company
 create policy "monthly_scores_select_own_or_company_admin" on public.monthly_scores
-  for select using (
-    driver_id = auth.uid()
-    or (public.current_user_role() = 'admin' and company_id = public.current_user_company_id())
+  for select to authenticated
+  using (
+    driver_id = (select auth.uid())
+    or (app_private.current_user_role() = 'admin' and company_id = app_private.current_user_company_id())
   );
 
 -- audit_log: admins only in own company
 create policy "audit_log_select_company_admin" on public.audit_log
-  for select using (
-    public.current_user_role() = 'admin'
-    and company_id = public.current_user_company_id()
+  for select to authenticated
+  using (
+    app_private.current_user_role() = 'admin'
+    and company_id = app_private.current_user_company_id()
   );
 
 -- ----------------------------------------------------------------------------
