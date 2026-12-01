@@ -1,0 +1,15 @@
+{
+  "apphosting": {
+    "backendId": "vigil-app",
+    "rootDir": "/",
+    "ignore": [
+      "node_modules",
+      ".git",
+      "firebase-debug.log",
+      "firebase-debug.*.log",
+      "functions",
+      ".env.local",
+      "test-results"
+    ]
+  }
+}
