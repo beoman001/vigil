@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { requireAuth } from '@/lib/auth/session';
 import { changePasswordSchema } from '@/lib/validation/schemas';
-import { getClientIp, verifySameOrigin, writeAuditLog } from '@/lib/auth/security';
+import { driverIdToAuthEmail, getClientIp, verifySameOrigin, writeAuditLog } from '@/lib/auth/security';
 
 export async function POST(request: Request) {
   if (!verifySameOrigin(request)) {
@@ -49,6 +50,18 @@ export async function POST(request: Request) {
 
   if (profileError) {
     return NextResponse.json({ error: 'Failed to update profile state' }, { status: 500 });
+  }
+
+  // Re-issue a fresh SSR session cookie so updating via admin API does not force a re-login
+  const authEmail =
+    auth.ctx.profile.email ||
+    (auth.ctx.profile.driver_id ? driverIdToAuthEmail(auth.ctx.profile.driver_id) : null);
+  if (authEmail) {
+    const supabase = await createSupabaseServerClient();
+    await supabase.auth.signInWithPassword({
+      email: authEmail,
+      password: parsed.data.newPassword,
+    });
   }
 
   await writeAuditLog(admin, {

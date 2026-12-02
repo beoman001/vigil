@@ -108,7 +108,7 @@ export async function POST(request: Request) {
     .maybeSingle();
 
   if (driverProfile && driverProfile.is_active) {
-    const noteText = parsed.data.note ? ` Note: ${parsed.data.note}` : '';
+    const noteText = parsed.data.note ? ` Note: "${parsed.data.note}".` : '';
     await admin.from('events').insert({
       company_id: driverProfile.company_id,
       driver_id: driverProfile.id,

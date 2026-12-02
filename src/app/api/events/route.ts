@@ -71,24 +71,19 @@ export async function POST(request: Request) {
     );
   }
 
-  const { error: insertError } = await admin.from('events').upsert(
-    {
-      company_id: auth.ctx.company.id,
-      trip_id: data.tripId ?? null,
-      driver_id: auth.ctx.userId,
-      event_type: data.eventType,
-      severity: data.severity,
-      incident_key: data.incidentKey ?? null,
-      message: data.message,
-      metadata: data.metadata ?? {},
-    },
-    {
-      onConflict: 'driver_id,incident_key',
-      ignoreDuplicates: true,
-    }
-  );
+  const { error: insertError } = await admin.from('events').insert({
+    company_id: auth.ctx.company.id,
+    trip_id: data.tripId ?? null,
+    driver_id: auth.ctx.userId,
+    event_type: data.eventType,
+    severity: data.severity,
+    incident_key: data.incidentKey ?? null,
+    message: data.message,
+    metadata: data.metadata ?? {},
+  });
 
-  if (insertError) {
+  // Ignore duplicate incident_key (unique partial index violation 23505) idempotently
+  if (insertError && insertError.code !== '23505') {
     return NextResponse.json({ error: insertError.message }, { status: 500 });
   }
 

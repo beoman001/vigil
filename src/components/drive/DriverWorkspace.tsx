@@ -104,12 +104,14 @@ export function DriverWorkspace({
   initialRecentTrips,
   initialMonthlyScore,
   initialLockoutUntil,
+  serverNow,
 }: DriverWorkspaceProps) {
   const router = useRouter();
   const isDev = process.env.NODE_ENV !== 'production';
 
-  // Top bar & settings state
-  const [nowTime, setNowTime] = useState(() => new Date());
+  // Top bar & settings state (initialized from serverNow to prevent SSR hydration mismatch)
+  const [mounted, setMounted] = useState(false);
+  const [nowTime, setNowTime] = useState<Date>(() => new Date(serverNow));
   const [isOnline, setIsOnline] = useState(true);
   const [showSettings, setShowSettings] = useState(false);
   const [simStartLat, setSimStartLat] = useState(DEFAULT_SIM_START_LAT);
@@ -227,6 +229,8 @@ export function DriverWorkspace({
 
   // Initialize audio & offline queue once on mount
   useEffect(() => {
+    setMounted(true);
+    setNowTime(new Date());
     audioRef.current = new WebAudioAlarmController();
     queueRef.current = new OfflineTelemetryQueue();
     setQueuedCount(queueRef.current.size());
@@ -706,8 +710,8 @@ export function DriverWorkspace({
               {queuedCount > 0 && <span className="text-slate-300">({queuedCount} queued)</span>}
             </div>
 
-            <div className="hidden font-mono text-slate-300 sm:block">
-              {nowTime.toLocaleTimeString([], { hour12: false })}
+            <div className="hidden font-mono text-slate-300 sm:block" suppressHydrationWarning>
+              {mounted ? nowTime.toLocaleTimeString([], { hour12: false }) : '--:--:--'}
             </div>
 
             <button
@@ -1265,8 +1269,10 @@ export function DriverWorkspace({
                   <tbody className="divide-y divide-white/5 font-mono">
                     {recentTrips.map((trip) => (
                       <tr key={trip.id}>
-                        <td className="py-2 pr-3 text-slate-300">
-                          {new Date(trip.started_at).toLocaleString()}
+                        <td className="py-2 pr-3 text-slate-300" suppressHydrationWarning>
+                          {mounted
+                            ? new Date(trip.started_at).toLocaleString()
+                            : trip.started_at.slice(0, 16).replace('T', ' ')}
                         </td>
                         <td className="py-2 pr-3 uppercase text-vigil-cyan">{trip.mode}</td>
                         <td className="py-2 pr-3 text-slate-200">

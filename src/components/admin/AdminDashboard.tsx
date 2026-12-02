@@ -190,17 +190,24 @@ export function AdminDashboard({
     }
   }, []);
 
-  const loadLeaderboard = useCallback(async (month: string) => {
-    const res = await fetch(`/api/admin/leaderboard?month=${encodeURIComponent(month)}`, {
-      cache: 'no-store',
-    });
-    if (res.ok) {
-      const data = await res.json();
-      setLeaderboard({
-        rows: data.rows ?? [],
-        driverOfTheMonth: data.driverOfTheMonth ?? null,
-        needsAttention: data.needsAttention ?? [],
+  const loadLeaderboard = useCallback(async (month: string, signal?: AbortSignal) => {
+    try {
+      const res = await fetch(`/api/admin/leaderboard?month=${encodeURIComponent(month)}`, {
+        cache: 'no-store',
+        signal,
       });
+      if (res.ok && !signal?.aborted) {
+        const data = await res.json();
+        if (data.monthKey === month) {
+          setLeaderboard({
+            rows: data.rows ?? [],
+            driverOfTheMonth: data.driverOfTheMonth ?? null,
+            needsAttention: data.needsAttention ?? [],
+          });
+        }
+      }
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') return;
     }
   }, []);
 
@@ -213,7 +220,9 @@ export function AdminDashboard({
   }, [loadOverview]);
 
   useEffect(() => {
-    void loadLeaderboard(monthKey);
+    const controller = new AbortController();
+    void loadLeaderboard(monthKey, controller.signal);
+    return () => controller.abort();
   }, [monthKey, loadLeaderboard]);
 
   // Supabase Realtime alert feed subscription
