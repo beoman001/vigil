@@ -15,4 +15,7 @@ Built by **Beon Binesh**, **VIGIL** is a privacy-first, real-time driver alertne
 
 📸 *Screenshots attached below: Landing Page, Fleet Command Center (`/admin`), Driver Analytics & Route Replay (`/admin/drivers/[id]`), Driver Console (`/drive`), and Recovery Portal (`/forgot-password`).*
 
+🔗 **Try it Live:** https://vigil-woad-mu.vercel.app  
+💻 **Source Code (GitHub):** https://github.com/beoman001/vigil
+
 #NextJS #TypeScript #ComputerVision #MediaPipe #Supabase #FleetManagement #DriverSafety #WebDevelopment #OpenSource #AI
